@@ -146,7 +146,9 @@ Discovery reads own data properties only; inherited properties and accessors are
 
 Valid live metadata has final authority: name; reasoning; tools; vision/PDF attachment support; and complete token-limit pairs. Boolean values accept only `true`, `false`, `"true"`, or `"false"`; invalid values are ignored. `false` reasoning remains false and removes reasoning variants. Vision or PDF enables attachments; tools enables tool calling; temperature remains disabled.
 
-Limits are atomic: capability pair first, then top-level live pair, then `models.dev`. Pairs never combine values from different sources.
+Limits are atomic: capability pair first, then top-level live pair, then `models.dev`. Routes ending in `[1m]` use only complete live pairs. Pairs never combine values from different sources.
+
+The picker adds the route owner's label (for example, `OpenAI Codex` or `Command Code`), the route alias if the owner is unknown, or `Combo` when advertised. Model IDs and manually configured entries are unchanged. For uncataloged routes, an exact leaf miss can fall back to a unique `models.dev` leaf without the terminal `[1m]`; the suffix stays visible in the picker and remains part of the request ID.
 
 Thinking metadata is validated per field and bounded: a nonempty `thinkingFormat` up to 64 characters, boolean `thinkingCanDisable` and `thinkingEffortSupported`, and `thinkingRange` levels (at most 16 unique strings) or a validated numeric min/max pair survive; malformed fields are ignored without discarding other valid metadata. A valid live `thinkingFormat` overrides the catalog format for the route, and a valid live `thinkingCanDisable` always wins; the catalog value applies only when live fields are absent or the formats are compatible.
 
