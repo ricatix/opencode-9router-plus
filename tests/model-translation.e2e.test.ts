@@ -204,7 +204,7 @@ test("local E2E translates accepted discovery through reviewed and models.dev so
     ]);
     expect(models["cx/gpt-5.6-sol"]).toMatchObject({
       id: "cx/gpt-5.6-sol",
-      name: "LIVE_LIE",
+      name: "LIVE_LIE (OpenAI Codex)",
       family: "provider-family",
       cost: { input: 1, output: 2 },
       limit: { context: 101, output: 21 },
@@ -217,13 +217,13 @@ test("local E2E translates accepted discovery through reviewed and models.dev so
     expect(models["cx/gpt-5.6-sol"].variants).toEqual(disabledVariants);
     expect(models["private/nested/exact-meta"]).toMatchObject({
       id: "private/nested/exact-meta",
-      name: "EXACT_SENTINEL",
+      name: "EXACT_SENTINEL (private)",
       family: "exact-family",
       reasoning: false,
     });
     expect(models["private/default-only"]).toEqual({
       id: "private/default-only",
-      name: "private/default-only",
+      name: "private/default-only (private)",
       variants: disabledVariants,
       attachment: false,
       reasoning: false,
@@ -362,7 +362,7 @@ test("live discovery fields are authority and only safe mapper output reaches co
 
   expect(config.provider["9router"].models["cx/gpt-5.6-sol"]).toEqual({
     id: "cx/gpt-5.6-sol",
-    name: "LIVE_SENTINEL",
+    name: "LIVE_SENTINEL (OpenAI Codex)",
     attachment: true,
     reasoning: false,
     temperature: false,

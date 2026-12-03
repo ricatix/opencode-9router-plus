@@ -13,6 +13,7 @@ type LiveThinkingRange =
   | { min: number; max: number };
 type LiveModelMetadata = {
   name?: string;
+  owned_by?: "combo";
   capabilities?: {
     reasoning?: boolean;
     tools?: boolean;
@@ -139,6 +140,7 @@ function liveMetadata(input: object): LiveModelMetadata {
   const live: LiveModelMetadata = {};
   const name = value(input, "name");
   if (text(name)) live.name = name;
+  if (value(input, "owned_by") === "combo") live.owned_by = "combo";
   if (record(capabilities) && Object.keys(capabilities).length <= 32) {
     const parsed: NonNullable<LiveModelMetadata["capabilities"]> = {};
     for (const key of ["reasoning", "tools", "vision", "pdf"] as const) {

@@ -29,6 +29,7 @@ export interface LiveModelRecord {
   id: string;
   live?: {
     name?: unknown;
+    owned_by?: unknown;
     capabilities?: {
       reasoning?: unknown;
       tools?: unknown;
@@ -142,6 +143,7 @@ const modalities = (v: unknown) => {
 function project(
   a: ModelsDevModel | null,
   b: ModelsDevModel | null,
+  extended: boolean,
 ): OpenCodeModelEntry {
   const out: OpenCodeModelEntry = {};
   for (const key of ["name", "family", "release_date"] as const) {
@@ -152,6 +154,7 @@ function project(
     ["cost", 1_000_000, false],
     ["limit", 10_000_000, true],
   ] as const) {
+    if (key === "limit" && extended) continue;
     const compound = (value: any) => {
       const one = number(
           value?.[key === "cost" ? "input" : "context"],
@@ -174,12 +177,25 @@ function project(
   if (mode) out.modalities = mode;
   return out;
 }
+const EXTENDED_SUFFIX = "[1m]";
+const OWNER_NAMES: Readonly<Record<string, string>> = Object.freeze({
+  codex: "OpenAI Codex",
+  commandcode: "Command Code",
+  claude: "Claude Code",
+  openai: "OpenAI",
+  github: "GitHub Copilot",
+  deepseek: "DeepSeek",
+  "grok-cli": "Grok Build",
+  "gemini-cli": "Gemini CLI",
+});
+
 export async function resolveModel(
   input: string | LiveModelRecord,
   client: ModelsDevClient,
 ): Promise<OpenCodeModelEntry> {
   const record = typeof input === "string" ? null : input;
   const fullId = typeof input === "string" ? input : input.id;
+  const extended = fullId.endsWith(EXTENDED_SUFFIX);
   const safeTemplate = (): OpenCodeModelEntry => ({
     ...defaults(),
     id: fullId,
@@ -200,12 +216,15 @@ export async function resolveModel(
           )
         : {
             providerModel: null,
-            modelOnly: await client.lookupUniqueLeaf(fullId),
+            modelOnly: await client.lookupUniqueLeaf(
+              fullId,
+              extended ? fullId.slice(0, -EXTENDED_SUFFIX.length) : undefined,
+            ),
           };
     } catch {}
     const entry: OpenCodeModelEntry = {
       ...defaults(),
-      ...project(data.providerModel, data.modelOnly),
+      ...project(data.providerModel, data.modelOnly, extended),
       id: fullId,
     };
     const liveValue = record && ownValue(record, "live");
@@ -231,8 +250,29 @@ export async function resolveModel(
         catalog: NINE_ROUTER_LLM_CATALOG,
       }),
     );
-    entry.name =
+    const slash = fullId.indexOf("/");
+    const alias = slash > 0 ? fullId.slice(0, slash) : "";
+    const owners = NINE_ROUTER_LLM_CATALOG.routeOwners;
+    const owner = Object.hasOwn(owners, alias) ? owners[alias] : undefined;
+    const label =
+      slash === -1 && ownValue(live, "owned_by") === "combo"
+        ? "Combo"
+        : owner
+          ? ((Object.hasOwn(OWNER_NAMES, owner)
+              ? OWNER_NAMES[owner]
+              : undefined) ??
+            owner.replace(
+              /(^|-)([a-z])/g,
+              (_, separator, initial: string) =>
+                `${separator ? " " : ""}${initial.toUpperCase()}`,
+            ))
+          : alias;
+    const tag = label ? ` (${label})` : "";
+    const name =
       (live && string(ownValue(live, "name"))) ?? entry.name ?? fullId;
+    const baseName =
+      tag && name.endsWith(tag) ? name.slice(0, -tag.length) : name;
+    entry.name = `${baseName}${extended && !baseName.includes(EXTENDED_SUFFIX) ? ` ${EXTENDED_SUFFIX}` : ""}${tag}`;
     return entry;
   } catch {
     return safeTemplate();

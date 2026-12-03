@@ -31,7 +31,10 @@ export interface ModelsDevCache {
 export interface ModelsDevClient {
   lookupCanonical(provider: string, modelRef: string): Promise<ModelsDevLookup>;
   lookupExact(modelRef: string): Promise<ModelsDevModel | null>;
-  lookupUniqueLeaf(modelRef: string): Promise<ModelsDevModel | null>;
+  lookupUniqueLeaf(
+    modelRef: string,
+    fallbackRef?: string,
+  ): Promise<ModelsDevModel | null>;
 }
 type ApiCatalog = Record<string, { models: Record<string, ModelsDevModel> }>;
 type ModelCatalog = Record<string, ModelsDevModel>;
@@ -155,11 +158,19 @@ export function createModelsDevClient(input: {
     async lookupExact(modelRef) {
       return (await models())[modelRef] ?? null;
     },
-    async lookupUniqueLeaf(modelRef) {
-      const leaf = modelRef.slice(modelRef.lastIndexOf("/") + 1);
-      const matches = Object.entries(await models()).filter(
-        ([key]) => key.slice(key.lastIndexOf("/") + 1) === leaf,
-      );
+    async lookupUniqueLeaf(modelRef, fallbackRef) {
+      const catalog = Object.entries(await models());
+      const find = (ref: string) => {
+        const leaf = ref.slice(ref.lastIndexOf("/") + 1);
+        return catalog.filter(
+          ([key]) => key.slice(key.lastIndexOf("/") + 1) === leaf,
+        );
+      };
+      const exact = find(modelRef);
+      const matches =
+        exact.length === 0 && fallbackRef && !fallbackRef.endsWith("/")
+          ? find(fallbackRef)
+          : exact;
       return matches.length === 1 ? matches[0]?.[1] : null;
     },
   };

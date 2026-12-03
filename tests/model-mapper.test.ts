@@ -33,7 +33,7 @@ test("catalog controls reasoning and projects safe provider/global metadata", as
   );
   expect(entry).toMatchObject({
     id: "cx/gpt-5.6-sol",
-    name: "Provider",
+    name: "Provider (OpenAI Codex)",
     family: "global",
     cost: { input: 1, output: 2 },
     limit: { context: 10, output: 2 },
@@ -79,7 +79,7 @@ test("unmatched uses unique leaf only, default false flags, rejects unsafe metad
   );
   expect(entry).toEqual({
     id: "private/exact",
-    name: "private/exact",
+    name: "private/exact (private)",
     variants: configVariants(),
     attachment: false,
     reasoning: false,
@@ -138,7 +138,7 @@ test("rejects invalid metadata matrix and ignores models.dev booleans", async ()
       }),
     );
     expect(e).toMatchObject({
-      name: "private/exact",
+      name: "private/exact (private)",
       attachment: false,
       reasoning: false,
       temperature: false,
@@ -225,7 +225,7 @@ test("live fields win, models.dev booleans do not, and limits stay atomic", asyn
   );
   expect(entry).toEqual({
     id: "cx/gpt-5.6-sol",
-    name: "Live",
+    name: "Live (OpenAI Codex)",
     attachment: true,
     reasoning: false,
     temperature: false,
@@ -255,7 +255,7 @@ test("invalid live fields fall back per field without mixing limit pairs", async
   );
   expect(entry).toMatchObject({
     id: "private/exact",
-    name: "Global",
+    name: "Global (private)",
     limit: { context: 200, output: 20 },
   });
 });
@@ -270,7 +270,7 @@ test("models.dev error preserves live and catalog fallback", async () => {
   };
   expect(await resolveModel({ id: "cx/gpt-5.6-sol" }, broken)).toMatchObject({
     id: "cx/gpt-5.6-sol",
-    name: "cx/gpt-5.6-sol",
+    name: "cx/gpt-5.6-sol (OpenAI Codex)",
     attachment: false,
     reasoning: true,
     temperature: false,
